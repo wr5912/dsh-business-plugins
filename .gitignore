@@ -1,1 +1,15 @@
 node_modules/
+dist/
+lib/
+artifacts/
+evidence/
+screenshots/
+*.log
+*.tsbuildinfo
+/.tmp/
+/.hep/state/
+/.hep/cache/
+/.hep/toolchain/
+/.hep/operations/
+/.hep/evidence/
+/.hep/releases/
