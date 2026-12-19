@@ -1,0 +1,27 @@
+{
+  "name": "@hep-business/release-info",
+  "version": "0.1.0",
+  "description": "读取当前装载的业务包及其公开平台依赖身份。",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": "./index.mjs",
+    "./locale/en.json": "./locale/en.json",
+    "./locale/zh.json": "./locale/zh.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.mjs",
+    "cordis.patch.yml",
+    "locale",
+    "icon.svg"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "peerDependencies": {
+    "@hep-platform/release-info": "0.1.0"
+  }
+}

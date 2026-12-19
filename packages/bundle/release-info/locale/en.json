@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Business release information",
+    "description": "Reads the loaded business package and its approved platform dependency."
+  }
+}
