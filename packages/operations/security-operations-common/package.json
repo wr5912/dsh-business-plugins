@@ -1,6 +1,6 @@
 {
   "name": "@hep-business/security-operations-common",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "两套安全运营智能体共用的工具身份、策略确认、研判交付和运行约束。",
   "type": "module",
   "license": "UNLICENSED",
@@ -14,8 +14,12 @@
     "./response-plan-contract": "./response-plan-contract.mjs",
     "./security-operations-access": "./security-operations-access.mjs",
     "./security-operations-roles": "./security-operations-roles.mjs",
+    "./security-operations-session": "./security-operations-session.mjs",
     "./threat-candidate-selection": "./threat-candidate-selection.mjs",
     "./threat-result-delivery": "./threat-result-delivery.mjs",
+    "./workbooks/xlsx-extract": "./workbooks/xlsx-extract.mjs",
+    "./workbooks/xlsx-xml": "./workbooks/xlsx-xml.mjs",
+    "./workbooks/zip-reader": "./workbooks/zip-reader.mjs",
     "./workspace-boundary": "./workspace-boundary.mjs"
   },
   "files": [
@@ -28,8 +32,12 @@
     "response-plan-contract.mjs",
     "security-operations-access.mjs",
     "security-operations-roles.mjs",
+    "security-operations-session.mjs",
     "threat-candidate-selection.mjs",
     "threat-result-delivery.mjs",
+    "workbooks/xlsx-extract.mjs",
+    "workbooks/xlsx-xml.mjs",
+    "workbooks/zip-reader.mjs",
     "workspace-boundary.mjs"
   ]
 }
