@@ -28,6 +28,13 @@ export function currentTurn(agent, accepts = event => ['user', 'schedule'].inclu
 export const activeUserTurn = agent => currentTurn(agent, event => event.data?.source?.kind === 'user')
 export const userText = event => event?.data?.content?.filter(part => part.type === 'text').map(part => part.text).join('\n') ?? ''
 
+export function nativeMessageText(message) {
+  const content = message?.content
+  if (typeof content === 'string') return content
+  if (!Array.isArray(content)) return ''
+  return content.filter(block => block?.type === 'text' && typeof block.text === 'string').map(block => block.text).join('')
+}
+
 export function visibleRoleTools(routes) {
   const root = Object.freeze([
     ...routes.resources, ...routes.workspace, ...routes.attachment, ...routes.assetOnboarding,

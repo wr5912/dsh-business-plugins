@@ -1,3 +1,4 @@
+import { nativeMessageText as textOf } from './security-operations-access.mjs'
 /** 序号只指向相邻已完成用户轮的最终可见候选；此模块不读取外部状态，也不授予研判权限。 */
 import { isDeepStrictEqual } from 'node:util'
 
@@ -21,13 +22,6 @@ const chineseNumbers = ['零', '一', '二', '三', '四', '五', '六', '七', 
 function ordinal(value) {
   if (value === '两') return 2
   return /^(?:[1-9]\d*)$/u.test(value) ? Number(value) : chineseNumbers.indexOf(value)
-}
-
-function textOf(message) {
-  const { content } = message ?? {}
-  if (Array.isArray(content)) return content.filter(block => block?.type === 'text' && typeof block.text === 'string')
-    .map(block => block.text).join('')
-  return typeof content === 'string' ? content : ''
 }
 
 // 仅完整、无附加动作的序号请求可映射成 ID。歧义或否定不映射为任何选择。

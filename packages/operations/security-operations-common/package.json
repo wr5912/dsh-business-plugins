@@ -1,6 +1,6 @@
 {
   "name": "@hep-business/security-operations-common",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "两套安全运营智能体共用的工具身份、策略确认、研判交付和只读附件合同。",
   "type": "module",
   "license": "UNLICENSED",
@@ -12,6 +12,7 @@
   },
   "exports": {
     "./asset-workbook": "./asset-workbook.mjs",
+    "./fault-evidence-guard": "./fault-evidence-guard.mjs",
     "./inspection-report-card/advice": "./inspection-report-card/advice.mjs",
     "./inspection-report-card/model": "./inspection-report-card/model.mjs",
     "./mcp-tool-identity": "./mcp-tool-identity.mjs",
@@ -27,6 +28,7 @@
     "./security-operations-session": "./security-operations-session.mjs",
     "./security-operations-ui": "./security-operations-ui.mjs",
     "./threat-candidate-selection": "./threat-candidate-selection.mjs",
+    "./threat-admission": "./threat-admission.mjs",
     "./threat-incident-reader": "./threat-incident-reader.mjs",
     "./threat-result-delivery": "./threat-result-delivery.mjs",
     "./workbooks/xlsx-extract": "./attachment-reader/xlsx-extract.mjs",
@@ -45,6 +47,7 @@
     "attachment-reader/xlsx-extract.mjs",
     "attachment-reader/xlsx-xml.mjs",
     "attachment-reader/zip-reader.mjs",
+    "fault-evidence-guard.mjs",
     "inspection-report-card/advice.d.mts",
     "inspection-report-card/advice.mjs",
     "inspection-report-card/client.entry.js",
@@ -69,6 +72,7 @@
     "security-operations-ui/notification-actions.ts",
     "security-operations-ui/notification-feed.ts",
     "threat-candidate-selection.mjs",
+    "threat-admission.mjs",
     "threat-incident-reader.mjs",
     "threat-result-delivery.mjs",
     "workspace-boundary.mjs"
