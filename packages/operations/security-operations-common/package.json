@@ -1,0 +1,31 @@
+{
+  "name": "@hep-business/security-operations-common",
+  "version": "0.1.0",
+  "description": "两套安全运营智能体共用的工具身份、策略确认、研判交付和运行约束。",
+  "type": "module",
+  "license": "UNLICENSED",
+  "exports": {
+    "./mcp-tool-identity": "./mcp-tool-identity.mjs",
+    "./model-output-budget": "./model-output-budget.mjs",
+    "./policy-addresses": "./policy-addresses.mjs",
+    "./policy-candidate-runtime": "./policy-candidate-runtime.mjs",
+    "./policy-dispatch-approval": "./policy-dispatch-approval.mjs",
+    "./policy-dispatch-turn": "./policy-dispatch-turn.mjs",
+    "./security-operations-roles": "./security-operations-roles.mjs",
+    "./threat-candidate-selection": "./threat-candidate-selection.mjs",
+    "./threat-result-delivery": "./threat-result-delivery.mjs",
+    "./workspace-boundary": "./workspace-boundary.mjs"
+  },
+  "files": [
+    "mcp-tool-identity.mjs",
+    "model-output-budget.mjs",
+    "policy-addresses.mjs",
+    "policy-candidate-runtime.mjs",
+    "policy-dispatch-approval.mjs",
+    "policy-dispatch-turn.mjs",
+    "security-operations-roles.mjs",
+    "threat-candidate-selection.mjs",
+    "threat-result-delivery.mjs",
+    "workspace-boundary.mjs"
+  ]
+}

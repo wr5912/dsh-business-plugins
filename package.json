@@ -3,6 +3,6 @@
   "private": true,
   "packageManager": "pnpm@11.28.5",
   "scripts": {
-    "test": "node --test packages/bundle/release-info/test/*.test.mjs"
+    "test": "node --test packages/*/*/test/*.test.mjs"
   }
 }

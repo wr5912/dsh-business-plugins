@@ -9,3 +9,5 @@ importers:
   .: {}
 
   packages/bundle/release-info: {}
+
+  packages/operations/security-operations-common: {}
