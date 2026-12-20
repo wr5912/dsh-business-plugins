@@ -51,13 +51,17 @@ function stripTags(text) {
   return decodeEntities(text.replace(/<[^>]*>/g, ''))
 }
 
-export function readZipEntries(buffer, limits) {
-  if (buffer.length < 22) throw new ExtractError('not_a_zip', '附件不是有效的 xlsx/zip 文件')
-  let eocd = -1
+export function zipDirectoryEnd(buffer) {
   const stop = Math.max(0, buffer.length - 22 - 65535)
   for (let index = buffer.length - 22; index >= stop; index -= 1) {
-    if (buffer.readUInt32LE(index) === EOCD_SIG) { eocd = index; break }
+    if (buffer.readUInt32LE(index) === EOCD_SIG && index + 22 + buffer.readUInt16LE(index + 20) === buffer.length) return index
   }
+  return -1
+}
+
+export function readZipEntries(buffer, limits) {
+  if (buffer.length < 22) throw new ExtractError('not_a_zip', '附件不是有效的 xlsx/zip 文件')
+  const eocd = zipDirectoryEnd(buffer)
   if (eocd < 0) throw new ExtractError('not_a_zip', '未找到 zip 结尾记录，无法解析附件')
   const entryCount = buffer.readUInt16LE(eocd + 10)
   if (entryCount > limits.maxEntries) {

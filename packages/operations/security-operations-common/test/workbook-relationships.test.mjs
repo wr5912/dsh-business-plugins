@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { parseWorkbookSheets } from '../workbooks/xlsx-xml.mjs'
-import { indexEntries } from '../workbooks/zip-reader.mjs'
+import { parseWorkbookSheets } from '../attachment-reader/xlsx-xml.mjs'
+import { indexEntries } from '../attachment-reader/zip-reader.mjs'
 
 test('同一份工作簿关系提供解码后的名称及相对 ZIP 路径', () => {
   const sheets = '<workbook><sheets><sheet name="现场 &amp; 资产" r:id="rId1"/></sheets></workbook>'

@@ -1,10 +1,11 @@
 {
   "name": "@hep-business/security-operations-common",
-  "version": "0.1.3",
-  "description": "两套安全运营智能体共用的工具身份、策略确认、研判交付和运行约束。",
+  "version": "0.1.4",
+  "description": "两套安全运营智能体共用的工具身份、策略确认、研判交付和只读附件合同。",
   "type": "module",
   "license": "UNLICENSED",
   "exports": {
+    "./asset-workbook": "./asset-workbook.mjs",
     "./mcp-tool-identity": "./mcp-tool-identity.mjs",
     "./model-output-budget": "./model-output-budget.mjs",
     "./policy-addresses": "./policy-addresses.mjs",
@@ -19,12 +20,22 @@
     "./threat-candidate-selection": "./threat-candidate-selection.mjs",
     "./threat-incident-reader": "./threat-incident-reader.mjs",
     "./threat-result-delivery": "./threat-result-delivery.mjs",
-    "./workbooks/xlsx-extract": "./workbooks/xlsx-extract.mjs",
-    "./workbooks/xlsx-xml": "./workbooks/xlsx-xml.mjs",
-    "./workbooks/zip-reader": "./workbooks/zip-reader.mjs",
+    "./workbooks/xlsx-extract": "./attachment-reader/xlsx-extract.mjs",
+    "./workbooks/xlsx-xml": "./attachment-reader/xlsx-xml.mjs",
+    "./workbooks/zip-reader": "./attachment-reader/zip-reader.mjs",
     "./workspace-boundary": "./workspace-boundary.mjs"
   },
   "files": [
+    "asset-workbook.mjs",
+    "attachment-reader/asset-delimited-table.mjs",
+    "attachment-reader/asset-import-rows.mjs",
+    "attachment-reader/asset-xls.py",
+    "attachment-reader/workbook-contract.mjs",
+    "attachment-reader/xlrd-2.0.2-py2.py3-none-any.whl",
+    "attachment-reader/xlsx-coverage.mjs",
+    "attachment-reader/xlsx-extract.mjs",
+    "attachment-reader/xlsx-xml.mjs",
+    "attachment-reader/zip-reader.mjs",
     "mcp-tool-identity.mjs",
     "model-output-budget.mjs",
     "policy-addresses.mjs",
@@ -39,9 +50,6 @@
     "threat-candidate-selection.mjs",
     "threat-incident-reader.mjs",
     "threat-result-delivery.mjs",
-    "workbooks/xlsx-extract.mjs",
-    "workbooks/xlsx-xml.mjs",
-    "workbooks/zip-reader.mjs",
     "workspace-boundary.mjs"
   ]
 }
