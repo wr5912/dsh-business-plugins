@@ -16,6 +16,8 @@ importers:
         specifier: 0.25.12
         version: 0.25.12
 
+  packages/voice/voice-processing: {}
+
 packages:
 
   '@esbuild/aix-ppc64@0.25.12':

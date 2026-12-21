@@ -1,0 +1,25 @@
+{
+  "name": "@hep-business/voice-processing",
+  "version": "0.1.0",
+  "description": "DSH Web 共用的音频采集、采样转换、回声消除和语音播报切句。",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    "./aec": "./src/aec.ts",
+    "./resample": "./src/resample.ts",
+    "./segmenter": "./src/segmenter.ts",
+    "./capture-worklet": "./src/audio-worklet.ts"
+  },
+  "files": [
+    "LICENSE",
+    "src/aec.ts",
+    "src/resample.ts",
+    "src/segmenter.ts",
+    "src/audio-worklet.ts",
+    "scripts/verify.mjs",
+    "scripts/bench-echo-gate.mjs"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}
