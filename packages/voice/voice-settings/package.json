@@ -1,0 +1,24 @@
+{
+  "name": "@hep-business/voice-settings",
+  "version": "0.1.0",
+  "description": "DSH 原生语音设置页面、服务配置合同和唤醒词解析。",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    "./settings": "./src/service-settings-runtime.mjs",
+    "./contract": "./src/voice-settings-contract.ts",
+    "./strings": "./src/strings.ts",
+    "./wakeword": "./src/wakeword.ts"
+  },
+  "files": [
+    "LICENSE",
+    "src/service-settings-runtime.d.mts",
+    "src/service-settings-runtime.mjs",
+    "src/strings.ts",
+    "src/voice-settings-contract.ts",
+    "src/wakeword.ts"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}

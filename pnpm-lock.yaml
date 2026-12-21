@@ -18,6 +18,8 @@ importers:
 
   packages/voice/voice-processing: {}
 
+  packages/voice/voice-settings: {}
+
 packages:
 
   '@esbuild/aix-ppc64@0.25.12':
