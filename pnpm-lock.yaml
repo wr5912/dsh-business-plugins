@@ -18,6 +18,10 @@ importers:
     linkDirectory: false
     publishDirectory: dist
 
+  packages/voice/voice-model-assets:
+    linkDirectory: false
+    publishDirectory: dist
+
   packages/voice/voice-processing:
     linkDirectory: false
     publishDirectory: dist

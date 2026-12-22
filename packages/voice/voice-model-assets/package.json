@@ -1,0 +1,25 @@
+{
+  "name": "@hep-business/voice-model-assets",
+  "version": "0.1.0",
+  "description": "语音识别和本地朗读共用的模型与语音表清单。",
+  "type": "module",
+  "license": "MIT",
+  "publishConfig": {
+    "directory": "dist",
+    "linkDirectory": false
+  },
+  "exports": {
+    "./catalog": "./src/model-catalog.ts",
+    "./prefetch": "./src/model-prefetch-runtime.ts"
+  },
+  "files": [
+    "LICENSE",
+    "src/kokoro-espeak-tree.json",
+    "src/model-catalog.ts",
+    "src/model-prefetch-runtime.ts"
+  ],
+  "scripts": {
+    "prepack": "node ../../../pack-runtime.mjs node",
+    "test": "node --test test/*.test.mjs"
+  }
+}
