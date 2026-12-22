@@ -4,6 +4,7 @@ import { VOICE_MODELS, type ModelFileSpec, type ModelTreeSpec } from './model-ca
 
 interface DownloadOptions {
   repo: string
+  revision: string
   repoDir: string
   primaryHost: string
   allowCustomHost: boolean
@@ -46,7 +47,7 @@ export async function prefetchVoiceModels(transport: ModelTransport, args: reado
   for (const model of Object.values(VOICE_MODELS)) {
     const repoDir = join(cacheDir, model.repo)
     const options = {
-      repo: model.repo, repoDir, primaryHost: transport.primaryHost,
+      repo: model.repo, revision: model.revision, repoDir, primaryHost: transport.primaryHost,
       allowCustomHost: false, broadcast: createProgressReporter(),
     }
     console.log(`检查模型 ${model.repo}（缓存 ${repoDir}）`)

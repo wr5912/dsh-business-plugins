@@ -1,5 +1,5 @@
 {
-  "sources": {"int8": {"repo": "csukuangfj/kokoro-int8-multi-lang-v1_1", "revision": "69bc765d566bbfd4a08670aba6e6e70fb2ce5512"}, "fp32": {"repo": "csukuangfj/kokoro-multi-lang-v1_1", "revision": "90f278f994cfef4a60e169ca4bcbe4c419c7f14a"}},
+  "sources": {"int8": {"repo": "csukuangfj/kokoro-int8-multi-lang-v1_1", "revision": "155831f1b4ba23b1f5c058be6a61df90cefb2a37"}, "fp32": {"repo": "csukuangfj/kokoro-multi-lang-v1_1", "revision": "914313412b607d95400bcd12446233fbd1248801"}},
   "files": [
     {"file": "espeak-ng-data/af_dict", "size": 121473, "gitBlobSha1": "b6259eff5157e3f14491217ab8838d70be760ddb"},
     {"file": "espeak-ng-data/am_dict", "size": 63878, "gitBlobSha1": "b2b04422e020d8705bc1a9932ff8eee4b6961789"},
