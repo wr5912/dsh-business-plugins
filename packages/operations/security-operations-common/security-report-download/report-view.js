@@ -167,12 +167,12 @@ function embeddedFaultReport(receipt) {
     && resource.sha256 === receipt.sha256 && resource.bytes === receipt.bytes;
 }
 
-function archivedFaultCard(h, UiHtml, receipt, callId) {
+function archivedFaultCard(h, SettledCard, receipt, callId) {
   const { presentation } = receipt;
   if (presentation?.schema !== 'fault-chat/v1' || presentation.renderer === 'dsh-ui-html'
     || presentation.readonly !== true || presentation.run_id !== receipt.source.run_id
     || typeof presentation.html !== 'string' || presentation.html.length > 256 * 1024) return null;
-  return h(UiHtml.SettledCard, { meta: { status: 'static', html: presentation.html, title: '逐项排查说明' }, callId, uiId: callId });
+  return h(SettledCard, { meta: { status: 'static', html: presentation.html, title: '逐项排查说明' }, callId, uiId: callId });
 }
 
 function renderFaultReport(h, { t, receipt, inspection, active, anchor, perform, archivedCard }) {
@@ -219,7 +219,7 @@ function receiptWarning(props, receipt, bound) {
   return bound ? null : 'foreign';
 }
 
-export function createSecurityReportTool(ctx, React, UiHtml, dictionaries) {
+export function createSecurityReportTool(ctx, React, SettledCard, dictionaries) {
   const h = React.createElement;
   return function SecurityReportTool(props) {
     const { t } = props;
@@ -236,6 +236,6 @@ export function createSecurityReportTool(ctx, React, UiHtml, dictionaries) {
     const view = { t, receipt, inspection, ...delivery };
     if (props.inConversationBody !== true) return renderReport(h, view);
     if (receipt.kind === 'inspection' || embeddedFaultReport(receipt)) return null;
-    return renderFaultReport(h, { ...view, archivedCard: archivedFaultCard(h, UiHtml, receipt, props.callId) });
+    return renderFaultReport(h, { ...view, archivedCard: archivedFaultCard(h, SettledCard, receipt, props.callId) });
   };
 }
