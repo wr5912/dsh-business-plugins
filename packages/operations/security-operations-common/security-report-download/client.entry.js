@@ -86,26 +86,20 @@ function registerDeliveryTail(ctx, h, FaultReportCards) {
   });
 }
 
-window.__ModuleLoader__.load({
-  id: 'dsh-security-report-download',
-  factory(require) {
-    const React = require('react');
-    return {
-      threatReportIds, reportAddress, fetchThreatReport,
-      inject: ['slots', 'locale', 'remote', 'remote.workspaceFiles'],
-      apply(ctx) {
-        for (const [language, dictionary] of Object.entries(dictionaries)) {
-          ctx.effect(() => ctx.locale.register(NS, language, dictionary));
-        }
-        registerThreatReportViews(ctx, createThreatReportViews(React));
-        ctx.inject(['dshHtmlSettledCard'], scope => {
-          const SecurityReportTool = createSecurityReportTool(scope, React, scope.dshHtmlSettledCard, dictionaries);
-          scope.effect(() => scope.slots.inject('tool.call.toolview', () => scope.slots.register({
-            name: 'tool.call.toolview', key: TOOL, locale: NS,
-          }, SecurityReportTool)));
-          registerDeliveryTail(scope, React.createElement, createFaultReportCards(React, SecurityReportTool));
-        });
-      },
-    };
-  },
-});
+export function createReportDownloadClient(React, SettledCard) {
+  return {
+    threatReportIds, reportAddress, fetchThreatReport,
+    inject: ['slots', 'locale', 'remote', 'remote.workspaceFiles'],
+    apply(ctx) {
+      for (const [language, dictionary] of Object.entries(dictionaries)) {
+        ctx.effect(() => ctx.locale.register(NS, language, dictionary));
+      }
+      registerThreatReportViews(ctx, createThreatReportViews(React));
+      const SecurityReportTool = createSecurityReportTool(ctx, React, SettledCard, dictionaries);
+      ctx.effect(() => ctx.slots.inject('tool.call.toolview', () => ctx.slots.register({
+        name: 'tool.call.toolview', key: TOOL, locale: NS,
+      }, SecurityReportTool)));
+      registerDeliveryTail(ctx, React.createElement, createFaultReportCards(React, SecurityReportTool));
+    },
+  };
+}

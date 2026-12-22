@@ -1,11 +1,11 @@
 {
   "name": "@hep-business/security-operations-common",
-  "version": "0.1.11",
+  "version": "0.1.12",
   "description": "两套安全运营智能体共用的工具身份、策略确认、研判交付和只读附件合同。",
   "type": "module",
   "license": "UNLICENSED",
   "scripts": {
-    "prepack": "esbuild inspection-report-card/client.entry.js security-report-download/client.entry.js --bundle --platform=browser --target=es2022 --format=iife --charset=utf8 --outdir=. --outbase=. --entry-names=[dir]/client && node ../../../pack-runtime.mjs node ./security-operations-ui"
+    "prepack": "esbuild inspection-report-card/client.entry.js --bundle --platform=browser --target=es2022 --format=iife --charset=utf8 --outfile=inspection-report-card/client.js && esbuild security-report-download/client.entry.js --bundle --platform=browser --target=es2022 --format=iife --charset=utf8 --global-name=securityReportDownload --outfile=security-report-download/runtime.js && node ../../../pack-runtime.mjs node ./security-operations-ui"
   },
   "publishConfig": {
     "directory": "dist",
@@ -81,7 +81,7 @@
     "security-operations-ui/index.js",
     "security-operations-ui/notification-actions.ts",
     "security-operations-ui/notification-feed.ts",
-    "security-report-download/client.js",
+    "security-report-download/runtime.js",
     "threat-admission.mjs",
     "threat-candidate-selection.mjs",
     "threat-incident-reader.mjs",
