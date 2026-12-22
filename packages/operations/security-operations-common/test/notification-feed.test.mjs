@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
-import { nextIncidentActivity, projectNotificationCards } from '../security-operations-ui/notification-feed.ts'
+import { apply, inject, name } from '@hep-business/security-operations-common/security-operations-ui'
+import { nextIncidentActivity, projectNotificationCards } from '#notification-feed'
+
+test('公开工作台入口可装载为原生插件', () => {
+  assert.equal(name, 'dsh-security-operations-ui')
+  assert.ok(inject.includes('webServer'))
+  assert.equal(typeof apply, 'function')
+})
 
 const hash = value => createHash('sha256').update(value).digest('hex')
 const row = (key, receivedAt, ids, fields = {}) => ({ eventKey: key, receivedAt, type: 'INCIDENT', incidentIds: ids, isRead: false, links: [], ...fields })

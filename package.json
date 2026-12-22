@@ -2,6 +2,9 @@
   "name": "dsh-business-plugin-workspace",
   "private": true,
   "packageManager": "pnpm@11.28.5",
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  },
   "scripts": {
     "test": "node --test packages/*/*/test/*.test.mjs"
   }

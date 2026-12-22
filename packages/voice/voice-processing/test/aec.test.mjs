@@ -6,7 +6,7 @@
  */
 import assert from 'node:assert/strict'
 import { test as t } from 'node:test'
-import { NlmsAec, estimateBulkDelay } from '../src/aec.ts'
+import { NlmsAec, estimateBulkDelay } from '@hep-business/voice-processing/aec'
 
 const SAMPLE_RATE = 16000
 const DUR = 1.0 // 秒

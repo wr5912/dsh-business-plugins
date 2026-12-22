@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { draftIncidentIds, notificationIncidentIds, notificationAction, investigationDraft, notificationList, investigationConclusion, incidentPresentation } from '../security-operations-ui/notification-actions.ts'
+import { draftIncidentIds, notificationIncidentIds, notificationAction, investigationDraft, notificationList, investigationConclusion, incidentPresentation } from '#notification-actions'
 
 const activity = { type: 'INCIDENT_ACTIVITY', incidentId: ' INC-A ', incidentIds: ['INC-A', 'INC-B', '', null, {}], status: 'NEW' }
 const completed = { type: 'AI_INVESTIGATION_READY', incidentId: 'INC-A', isRead: true }

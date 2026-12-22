@@ -1,14 +1,19 @@
 {
   "name": "@hep-business/security-operations-common",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "两套安全运营智能体共用的工具身份、策略确认、研判交付和只读附件合同。",
   "type": "module",
   "license": "UNLICENSED",
   "scripts": {
-    "prepack": "esbuild inspection-report-card/client.entry.js --bundle --platform=browser --target=es2022 --format=iife --charset=utf8 --outfile=inspection-report-card/client.js"
+    "prepack": "esbuild inspection-report-card/client.entry.js --bundle --platform=browser --target=es2022 --format=iife --charset=utf8 --outfile=inspection-report-card/client.js && node ../../../pack-runtime.mjs node ./security-operations-ui"
   },
-  "devDependencies": {
-    "esbuild": "0.25.12"
+  "publishConfig": {
+    "directory": "dist",
+    "linkDirectory": false
+  },
+  "imports": {
+    "#notification-actions": "./security-operations-ui/notification-actions.ts",
+    "#notification-feed": "./security-operations-ui/notification-feed.ts"
   },
   "exports": {
     "./asset-workbook": "./asset-workbook.mjs",

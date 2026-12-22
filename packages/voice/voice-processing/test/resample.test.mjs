@@ -3,7 +3,28 @@
  */
 import assert from 'node:assert/strict'
 import { test as t } from 'node:test'
-import { resampleLinear } from '../src/resample.ts'
+import { resampleLinear } from '@hep-business/voice-processing/resample'
+
+t('公开采集入口注册 Worklet，连续传输两帧后保留内部缓冲', async context => {
+  const frames = []
+  const processors = new Map()
+  class Worklet {
+    port = { postMessage: (samples, transfer) => frames.push(structuredClone(samples, { transfer })) }
+  }
+  const globals = { sampleRate: 16000, AudioWorkletProcessor: Worklet, registerProcessor: processors.set.bind(processors) }
+  for (const [key, value] of Object.entries(globals)) Object.defineProperty(globalThis, key, { value, configurable: true })
+  context.after(() => {
+    for (const key of Object.keys(globals)) Reflect.deleteProperty(globalThis, key)
+  })
+
+  await import('@hep-business/voice-processing/capture-worklet')
+  const Capture = processors.get('voice-capture')
+  assert.equal(typeof Capture, 'function')
+  const processor = new Capture()
+  assert.equal(processor.process([[new Float32Array(1024).fill(0.25)]]), true)
+  assert.equal(processor.process([[new Float32Array(1024).fill(0.5)]]), true)
+  assert.deepEqual(frames.map(frame => [frame.length, frame[0], frame.at(-1)]), [[1024, 0.25, 0.25], [1024, 0.5, 0.5]])
+})
 
 t('同采样率 → 原样返回（同一引用，无拷贝开销）', () => {
   const s = new Float32Array([0.1, 0.2, 0.3])

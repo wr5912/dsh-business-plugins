@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict'
 import { test as t } from 'node:test'
-import { SentenceSegmenter, plainText, splitSentences, sanitizeForTts } from '../src/segmenter.ts'
+import { SentenceSegmenter, plainText, splitSentences, sanitizeForTts } from '@hep-business/voice-processing/segmenter'
 
 console.log('plainText')
 t('剥离代码块/行内代码/链接/行首标题/行首列表', () => {

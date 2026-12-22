@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { serviceSettingsPayload } from '../src/voice-settings-contract.ts'
-import { t } from '../src/strings.ts'
-import { stripWakePrefix } from '../src/wakeword.ts'
+import { serviceSettingsPayload } from '@hep-business/voice-settings/contract'
+import { createVoiceServiceSettingsPage } from '@hep-business/voice-settings/settings'
+import { t } from '@hep-business/voice-settings/strings'
+import { stripWakePrefix } from '@hep-business/voice-settings/wakeword'
+
+test('语音设置页面可从公开入口装配', () => {
+  assert.equal(typeof createVoiceServiceSettingsPage({ createElement: () => null }), 'function')
+})
 
 test('保存和自检使用同一份设置，保留服务地址、摘要模型和提醒选项', () => {
   const value = {

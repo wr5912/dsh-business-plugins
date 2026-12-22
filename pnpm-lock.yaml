@@ -6,19 +6,25 @@ settings:
 
 importers:
 
-  .: {}
-
-  packages/bundle/release-info: {}
-
-  packages/operations/security-operations-common:
+  .:
     devDependencies:
       esbuild:
         specifier: 0.25.12
         version: 0.25.12
 
-  packages/voice/voice-processing: {}
+  packages/bundle/release-info: {}
 
-  packages/voice/voice-settings: {}
+  packages/operations/security-operations-common:
+    linkDirectory: false
+    publishDirectory: dist
+
+  packages/voice/voice-processing:
+    linkDirectory: false
+    publishDirectory: dist
+
+  packages/voice/voice-settings:
+    linkDirectory: false
+    publishDirectory: dist
 
 packages:
 
