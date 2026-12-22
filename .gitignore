@@ -5,6 +5,7 @@ artifacts/
 evidence/
 screenshots/
 /packages/operations/security-operations-common/inspection-report-card/client.js
+/packages/operations/security-operations-common/security-report-download/client.js
 *.log
 *.tsbuildinfo
 /.tmp/
