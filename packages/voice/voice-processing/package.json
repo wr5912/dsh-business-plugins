@@ -1,6 +1,6 @@
 {
   "name": "@hep-business/voice-processing",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "DSH Web 共用的音频采集、采样转换、回声消除和语音播报。",
   "type": "module",
   "license": "MIT",
@@ -13,6 +13,7 @@
     "./resample": "./src/resample.ts",
     "./segmenter": "./src/segmenter.ts",
     "./capture-worklet": "./src/audio-worklet.ts",
+    "./microphone": "./src/microphone.ts",
     "./playback": "./src/playback.ts",
     "./audio-frame": "./src/audio-frame.ts",
     "./audio-receiver": "./src/audio-receiver.ts",
@@ -24,6 +25,7 @@
     "src/resample.ts",
     "src/segmenter.ts",
     "src/audio-worklet.ts",
+    "src/microphone.ts",
     "src/playback.ts",
     "src/audio-frame.ts",
     "src/audio-receiver.ts",
