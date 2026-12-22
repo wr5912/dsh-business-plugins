@@ -82,3 +82,35 @@ test('媒体元素降级保持句序，打断后释放当前文件', async t => 
   assert.deepEqual(released, ['blob:voice/1', 'blob:voice/2'])
   assert.equal(captions.at(-1), null)
 })
+
+test('取消单个会话的已调度音频时保留其他会话', t => {
+  const started = [], stopped = []
+  class Context {
+    currentTime = 0
+    state = 'running'
+    destination = {}
+    async resume() {}
+    createGain() { return { gain: {}, connect() {} } }
+    createBuffer(_channels, count, sampleRate) {
+      const samples = new Float32Array(count)
+      return { duration: count / sampleRate, getChannelData: () => samples, sampleRate }
+    }
+    createBufferSource() {
+      return { connect() {}, start() { started.push(this) }, stop() { stopped.push(this) } }
+    }
+  }
+  browser(t, class { pause() {} }, Context)
+  const updates = []
+  const player = new AudioPlayback({ update: patch => updates.push(patch) })
+  t.after(() => player.skip())
+  const pcm = { encoding: 'pcm-s16le', sampleRate: 24000 }
+  player.push({ ...frame(1), ...pcm })
+  player.finish('voice-session', 1)
+  player.push({ ...frame(2), ...pcm, sessionId: 'other' })
+  player.discardSession('voice-session')
+  return setImmediate().then(() => {
+    assert.equal(started.length, 2)
+    assert.deepEqual(stopped, [started[0]])
+    assert.equal(updates.at(-1).playingCaption, '句子 2')
+  })
+})

@@ -1,7 +1,7 @@
 {
   "name": "@hep-business/voice-processing",
-  "version": "0.1.2",
-  "description": "DSH Web 共用的音频采集、采样转换、回声消除、语音播报切句和播放。",
+  "version": "0.1.3",
+  "description": "DSH Web 共用的音频采集、采样转换、回声消除和语音播报。",
   "type": "module",
   "license": "MIT",
   "publishConfig": {
@@ -13,7 +13,10 @@
     "./resample": "./src/resample.ts",
     "./segmenter": "./src/segmenter.ts",
     "./capture-worklet": "./src/audio-worklet.ts",
-    "./playback": "./src/playback.ts"
+    "./playback": "./src/playback.ts",
+    "./audio-frame": "./src/audio-frame.ts",
+    "./audio-receiver": "./src/audio-receiver.ts",
+    "./pcm": "./src/pcm.ts"
   },
   "files": [
     "LICENSE",
@@ -22,6 +25,9 @@
     "src/segmenter.ts",
     "src/audio-worklet.ts",
     "src/playback.ts",
+    "src/audio-frame.ts",
+    "src/audio-receiver.ts",
+    "src/pcm.ts",
     "scripts/verify.mjs",
     "scripts/bench-echo-gate.mjs"
   ],

@@ -1,5 +1,4 @@
-const PCM_SAMPLE_RATE = 24_000
-const PCM_BYTES_PER_SAMPLE = 2
+import { encodePcm16Wave, PCM16_SAMPLE_BYTES, TTS_PCM_SAMPLE_RATE } from './pcm.ts'
 
 interface PlaybackFrame {
   sessionId: string
@@ -40,39 +39,14 @@ interface ScheduledFrame {
 const keyOf = ({ sessionId, seq }: Pick<PlaybackFrame, 'sessionId' | 'seq'>) => `${sessionId}:${seq}`
 
 function decodePcm(context: AudioContext, frame: PlaybackFrame): AudioBuffer {
-  if (frame.sampleRate !== PCM_SAMPLE_RATE || frame.audio.length % PCM_BYTES_PER_SAMPLE) throw new Error('PCM 音频格式无效')
-  const buffer = context.createBuffer(1, frame.audio.length / PCM_BYTES_PER_SAMPLE, PCM_SAMPLE_RATE)
+  if (frame.sampleRate !== TTS_PCM_SAMPLE_RATE || frame.audio.length % PCM16_SAMPLE_BYTES) throw new Error('PCM 音频格式无效')
+  const buffer = context.createBuffer(1, frame.audio.length / PCM16_SAMPLE_BYTES, TTS_PCM_SAMPLE_RATE)
   const view = new DataView(frame.audio.buffer, frame.audio.byteOffset, frame.audio.byteLength)
   const samples = buffer.getChannelData(0)
   for (let index = 0; index < samples.length; index++) {
-    samples[index] = view.getInt16(index * PCM_BYTES_PER_SAMPLE, true) / 32768
+    samples[index] = view.getInt16(index * PCM16_SAMPLE_BYTES, true) / 32768
   }
   return buffer
-}
-
-function waveBytes(chunks: PlaybackFrame[]): Uint8Array<ArrayBuffer> {
-  const size = chunks.reduce((total, frame) => total + frame.audio.length, 0)
-  const wav = new Uint8Array(44 + size)
-  const view = new DataView(wav.buffer)
-  const encoder = new TextEncoder()
-  wav.set(encoder.encode('RIFF'), 0)
-  view.setUint32(4, 36 + size, true)
-  wav.set(encoder.encode('WAVEfmt '), 8)
-  view.setUint32(16, 16, true)
-  view.setUint16(20, 1, true)
-  view.setUint16(22, 1, true)
-  view.setUint32(24, PCM_SAMPLE_RATE, true)
-  view.setUint32(28, PCM_SAMPLE_RATE * PCM_BYTES_PER_SAMPLE, true)
-  view.setUint16(32, PCM_BYTES_PER_SAMPLE, true)
-  view.setUint16(34, PCM_BYTES_PER_SAMPLE * 8, true)
-  wav.set(encoder.encode('data'), 36)
-  view.setUint32(40, size, true)
-  let offset = 44
-  for (const { audio } of chunks) {
-    wav.set(audio, offset)
-    offset += audio.length
-  }
-  return wav
 }
 
 /** 媒体元素负责降级播放和当前文件的 URL 生命周期。 */
@@ -118,8 +92,8 @@ export class AudioPlayback {
   private readonly media = new MediaPlayback()
   private readonly observer: PlaybackObserver
   private pending: PlaybackFrame[] = []
-  private readonly openStreams = new Set<string>()
-  private readonly announced = new Set<string>()
+  private readonly openStreams = new Map<string, string>()
+  private readonly announced = new Map<string, string>()
   private readonly scheduled = new Map<AudioBufferSourceNode, ScheduledFrame>()
   private web?: WebAudio
   private streamKey?: string
@@ -151,7 +125,7 @@ export class AudioPlayback {
 
   push(frame: PlaybackFrame) {
     this.warm()
-    if (frame.encoding) this.openStreams.add(keyOf(frame))
+    if (frame.encoding) this.openStreams.set(keyOf(frame), frame.sessionId)
     this.pending.push(frame)
     this.playQueued()
   }
@@ -159,8 +133,17 @@ export class AudioPlayback {
   finish(sessionId: string, seq: number, failed = false) {
     const key = keyOf({ sessionId, seq })
     this.openStreams.delete(key)
-    if (failed) this.dropSentence(key)
+    if (failed) this.discardFrames(frame => keyOf(frame) === key)
     this.clearAnnouncement(key)
+    this.playQueued()
+    this.completeIfIdle()
+  }
+
+  discardSession(sessionId: string) {
+    for (const registry of [this.openStreams, this.announced]) {
+      for (const [key, owner] of registry) if (owner === sessionId) registry.delete(key)
+    }
+    this.discardFrames(frame => frame.sessionId === sessionId)
     this.playQueued()
     this.completeIfIdle()
   }
@@ -293,9 +276,9 @@ export class AudioPlayback {
   }
 
   private takeWave(frame: PlaybackFrame, key: string): PlaybackFrame {
-    const chunks = this.pending.filter(item => keyOf(item) === key)
+    const chunks = this.pending.filter(item => keyOf(item) === key).map(item => item.audio)
     this.pending = this.pending.filter(item => keyOf(item) !== key)
-    return { ...frame, encoding: undefined, audio: waveBytes(chunks), mime: 'audio/wav' }
+    return { ...frame, encoding: undefined, audio: encodePcm16Wave(chunks, TTS_PCM_SAMPLE_RATE), mime: 'audio/wav' }
   }
 
   private referenceMedia(frame: PlaybackFrame) {
@@ -311,7 +294,7 @@ export class AudioPlayback {
   private announce(frame: PlaybackFrame) {
     const key = keyOf(frame)
     if (this.announced.has(key)) return
-    this.announced.add(key)
+    this.announced.set(key, frame.sessionId)
     try { this.observer.started?.(frame) } catch { /* 记录失败不应中止播放。 */ }
   }
 
@@ -325,16 +308,16 @@ export class AudioPlayback {
     this.announced.delete(key)
   }
 
-  private dropSentence(key: string) {
-    this.pending = this.pending.filter(frame => keyOf(frame) !== key)
-    this.stopScheduled(key)
-    if (this.media.frame && keyOf(this.media.frame) === key) this.media.stop()
+  private discardFrames(matches: (frame: PlaybackFrame) => boolean) {
+    this.pending = this.pending.filter(frame => !matches(frame))
+    this.stopScheduled(matches)
+    if (this.media.frame && matches(this.media.frame)) this.media.stop()
     this.observer.update({ playingCaption: this.caption() })
   }
 
-  private stopScheduled(key?: string) {
+  private stopScheduled(matches?: (frame: PlaybackFrame) => boolean) {
     for (const [source, entry] of this.scheduled) {
-      if (key && keyOf(entry.frame) !== key) continue
+      if (matches && !matches(entry.frame)) continue
       clearTimeout(entry.timer)
       this.scheduled.delete(source)
       try { source.stop() } catch { /* 已结束。 */ }
