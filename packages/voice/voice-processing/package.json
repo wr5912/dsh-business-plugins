@@ -42,5 +42,8 @@
   "scripts": {
     "prepack": "node ../../../pack-runtime.mjs browser",
     "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "ws": "8.22.0"
   }
 }

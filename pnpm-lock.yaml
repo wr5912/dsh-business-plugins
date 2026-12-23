@@ -23,6 +23,10 @@ importers:
     publishDirectory: dist
 
   packages/voice/voice-processing:
+    dependencies:
+      ws:
+        specifier: 8.22.0
+        version: 8.22.0
     linkDirectory: false
     publishDirectory: dist
 
@@ -193,6 +197,18 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
+  ws@8.22.0:
+    resolution: {integrity: sha512-Ydggc987+RO0AnWtZ/7Wq9FtNvcrL1b/RO0ud9mWjUPgDrsAAwQSF51sm2hm1XofbU/4jkpGEsLFsZZxU+1DOg==}
+    engines: {node: '>=10.0.0'}
+    peerDependencies:
+      bufferutil: ^4.0.1
+      utf-8-validate: '>=5.0.2'
+    peerDependenciesMeta:
+      bufferutil:
+        optional: true
+      utf-8-validate:
+        optional: true
+
 snapshots:
 
   '@esbuild/aix-ppc64@0.25.12':
@@ -301,3 +317,5 @@ snapshots:
       '@esbuild/win32-arm64': 0.25.12
       '@esbuild/win32-ia32': 0.25.12
       '@esbuild/win32-x64': 0.25.12
+
+  ws@8.22.0: {}
