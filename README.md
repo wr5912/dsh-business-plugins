@@ -1,9 +1,8 @@
-# manager-workspace/dsh-business-plugins
+# dsh-business-plugins
 
-本仓维护业务域 Cordis 插件和组合包。`@hep-business/release-info` 读取所装载的业务包身份及其标明版本的公开平台依赖。
+七仓集成时位于 `hep-lab/manager-workspace/dsh-business-plugins/`。共用业务包 `@hep-business/*` 的源码、声明与测试位于 `packages/<分类>/<包名>/`。同级 [business-agents](https://github.com/wr5912/business-agents/blob/feat/PLATFORM-quasi-production-20261122/contract/plugin-contract.v1.md) 在各自的 Harness 选择发布制品并固定摘要。
 
-源码按 `packages/<分类>/<包名>/` 组织。发布使用冻结 Git 提交和工作区批准的制品摘要，包内 `files` 决定运行制品内容。
+- `@hep-business/release-info` 读取业务包身份。按其 `peerDependencies` 的精确版本安装获准的 `@hep-platform/release-info` 归档，再在仓根运行 `pnpm test`。
+- 安全运营共用包和语音相关包在 `pnpm pack` 时通过 [pack-runtime.mjs](pack-runtime.mjs) 准备 `dist/`。在对应包目录执行 `pnpm pack --pack-destination <已分配的.tmp子目录>`，离线安装归档并按公开导出验证装载。
 
-安全运营共用包和两个语音包的 `pnpm pack` 在各自的 `dist/` 生成发布目录。归档的公开运行入口使用构建出的 JavaScript，业务 Harness 通过包内文件摘要核对其所用的源码资产。发布检查应将归档离线安装进 `node_modules`，再通过包的公开入口验证装载。
-
-业务包通过已发布的精确 peer 版本消费平台公共包。将对应平台归档装入隔离验收环境后运行 `pnpm test`。
+七仓集成时，先在控制仓执行 `source ./tools/hep-env.sh --inherit`，再运行 `./tools/hep-lab check --id C-EXT-01`。按[仓库审查原则](https://github.com/wr5912/hep-lab/blob/feat/PLATFORM-quasi-production-20261122/REVIEW.md)核对锁定提交、平台公开依赖和消费方制品。
