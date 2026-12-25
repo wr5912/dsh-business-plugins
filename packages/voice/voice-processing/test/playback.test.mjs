@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { setImmediate } from 'node:timers/promises'
-import { AudioPlayback } from '../src/playback.ts'
+import { AudioPlayback } from '@hep-business/voice-processing/playback'
 
 function browser(t, Audio, AudioContext) {
   for (const [key, value] of Object.entries({ Audio, window: { AudioContext } })) {

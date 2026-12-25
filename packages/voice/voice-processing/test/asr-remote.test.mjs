@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { EventEmitter, once } from 'node:events'
 import { createServer } from 'node:http'
 import test from 'node:test'
-import { createRemoteAsrRuntime, probeAsrStream } from '../src/remote-recognition.ts'
+import { createRemoteAsrRuntime, probeAsrStream } from '@hep-business/voice-processing/asr'
 
 class Socket extends EventEmitter {
   OPEN = 1
