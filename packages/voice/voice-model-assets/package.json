@@ -1,6 +1,6 @@
 {
   "name": "@hep-business/voice-model-assets",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "语音识别和本地朗读共用的模型与语音表清单。",
   "type": "module",
   "license": "MIT",

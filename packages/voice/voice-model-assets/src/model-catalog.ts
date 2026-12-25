@@ -6,8 +6,8 @@ export interface ModelFileSpec {
 }
 
 export type ModelTreeFileSpec = { file: string; size: number } & (
-  | { sha256: string; gitBlobSha1?: never }
-  | { gitBlobSha1: string; sha256?: never }
+  | { sha256: string; gitBlobSha1?: undefined }
+  | { gitBlobSha1: string; sha256?: undefined }
 )
 
 export interface ModelTreeSpec {
