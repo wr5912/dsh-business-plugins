@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { AudioFrameReceiver } from '../src/audio-receiver.ts'
-import { encodePcm16Wave } from '../src/pcm.ts'
+import { AudioFrameReceiver } from '@hep-business/voice-processing/audio-receiver'
+import { encodePcm16Wave } from '@hep-business/voice-processing/pcm'
 
 function frame(sentenceId, chunkId, fields = {}) {
   return { sessionId: 'voice', sentenceId, chunkId, audio: 'AgA=', encoding: 'pcm-s16le', sampleRate: 24000, final: false, ...fields }
