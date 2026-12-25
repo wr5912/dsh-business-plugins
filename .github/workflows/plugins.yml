@@ -1,0 +1,39 @@
+name: Business plugins
+
+on:
+  pull_request:
+    branches: [feat/PLATFORM-quasi-production-20261122]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Request approval to publish tested business plugins
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+      attestations: read
+    uses: wr5912/hep-lab/.github/workflows/plugin-build.yml@1b3ac1af399926bada8ba75c9d3e709df05493df
+    with:
+      domain: business
+
+  candidate:
+    if: github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: write
+      actions: read
+      pull-requests: read
+      attestations: write
+      id-token: write
+    uses: wr5912/hep-lab/.github/workflows/plugin-release.yml@1b3ac1af399926bada8ba75c9d3e709df05493df
+    with:
+      domain: business
+      publish: ${{ inputs.publish }}
