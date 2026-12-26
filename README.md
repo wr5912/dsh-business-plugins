@@ -7,4 +7,4 @@
 
 集成检查在控制仓加载 `source ./tools/hep-env.sh --inherit` 后执行 `./tools/hep-lab check --id C-EXT-01`。目录和包来源用 `workspace verify --fast` 核对。发布归档的摘要和原生装载按包交付验证。
 
-PR 的 `verify / build` 使用 [`.github/platform-plugin-release.json`](.github/platform-plugin-release.json) 指定的正式平台插件批次，核对归档、安装和公开导出。工作流 `Business plugins` 提供签发入口，由 [控制仓插件签发合同](https://github.com/wr5912/hep-lab/blob/feat/PLATFORM-quasi-production-20261122/README.md#插件签发) 规定审批和归档要求。
+PR 的 `verify / build` 使用 [平台插件版本锁](.github/platform-plugin-tag.json) 指定的签名标签构建并核对实际平台包。升级平台插件时，更新标签与标签对象，经检查合入后独立签发业务版本。签发和制包见[工作区约定](https://github.com/wr5912/hep-lab/blob/feat/PLATFORM-quasi-production-20261122/README.md#插件签发)。
