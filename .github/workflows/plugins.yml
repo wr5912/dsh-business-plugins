@@ -8,6 +8,6 @@ permissions:
 
 jobs:
   verify:
-    uses: wr5912/hep-lab/.github/workflows/plugin-build.yml@b5bfe651ac614e0f34e518b9d172bf3f04adfd1c
+    uses: wr5912/hep-lab/.github/workflows/plugin-build.yml@40eba9c614a37293b71ebdc02f0a218e23da63fe
     with:
       domain: business
