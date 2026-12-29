@@ -2,7 +2,7 @@ name: Business plugins
 
 on:
   pull_request:
-    branches: [feat/PLATFORM-quasi-production-20261122]
+    branches: [main, feat/PLATFORM-quasi-production-20261122]
 
 permissions:
   contents: read
