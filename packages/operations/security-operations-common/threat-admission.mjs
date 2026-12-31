@@ -1,5 +1,4 @@
-import { createRequire } from 'node:module'
-import { runtimeRequire } from './runtime-require.mjs'
+import { fromJSONSchema } from 'zod'
 import { isRecord, nativeMessageText as textOf } from './security-operations-access.mjs'
 
 export function hasQueuedHuman(agent) {
@@ -45,8 +44,7 @@ const validators = new WeakMap()
 function schemaIssues(schema, input) {
   let validator = validators.get(schema)
   if (!validator) {
-    const client = createRequire(runtimeRequire().resolve('@deepseek-ai/dsh-mcp-client'))
-    validator = client('zod').fromJSONSchema(schema)
+    validator = fromJSONSchema(schema)
     validators.set(schema, validator)
   }
   return validator.safeParse(input).error?.issues ?? []

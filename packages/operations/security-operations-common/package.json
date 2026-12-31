@@ -5,7 +5,10 @@
   "type": "module",
   "license": "UNLICENSED",
   "scripts": {
-    "prepack": "esbuild inspection-report-card/client.entry.js --bundle --platform=browser --target=es2022 --format=iife --charset=utf8 --outfile=inspection-report-card/client.js && esbuild security-report-download/client.entry.js --bundle --platform=browser --target=es2022 --format=iife --charset=utf8 --global-name=securityReportDownload --outfile=security-report-download/runtime.js && node ../../../pack-runtime.mjs node ./security-operations-ui"
+    "prepack": "esbuild inspection-report-card/client.entry.js --bundle --platform=browser --target=es2022 --format=iife --charset=utf8 --outfile=inspection-report-card/client.js && esbuild security-report-download/client.entry.js --bundle --platform=browser --target=es2022 --format=iife --charset=utf8 --global-name=securityReportDownload --outfile=security-report-download/runtime.js && node ../../../pack-runtime.mjs node ./security-operations-ui && esbuild threat-admission.mjs --bundle --format=esm --platform=node --target=es2022 --external:./security-operations-access.mjs --banner:js=\"$(printf '/*! Zod, MIT License\\n' && cat node_modules/zod/LICENSE && printf '*/\\n')\" --outfile=dist/threat-admission.mjs"
+  },
+  "devDependencies": {
+    "zod": "4.6.6"
   },
   "publishConfig": {
     "directory": "dist",
