@@ -15,7 +15,7 @@ importers:
   packages/bundle/release-info: {}
 
   packages/operations/security-operations-common:
-    devDependencies:
+    dependencies:
       zod:
         specifier: 4.6.6
         version: 4.6.6
