@@ -371,6 +371,15 @@ function directThreatStream(flow, next, { canonicalName, readReview, reviewStep 
   }
 }
 
+function pendingThreatStream(step, turn, text, query, output) {
+  const listing = pendingListStep(turn, query, text, step.step)
+  if (!listing) return
+  if (hasQueuedHuman(step.agent)) return output.say('收到新的用户消息，本轮待研判列表查询已停止。')
+  if (listing.text) return output.say(listing.text)
+  if (!output.available(query)) return output.say('当前会话缺少待研判查询工具。')
+  return output.emit(query, listing.args)
+}
+
 function registerThreatStream(ctx, stateFor, options) {
   const { activeSteps, blocksStream, actualName } = options
   ctx.on('llm/stream', (request, next) => {
@@ -389,14 +398,8 @@ function registerThreatStream(ctx, stateFor, options) {
       return { step, turn, state, direct, text, signal: request.signal, readDelivery, ...output, call: output.callFor(state) }
     }
     if (direct && turn.user.data.content?.every(part => part.type === 'text')) {
-      const query = actualName(THREAT_QUERY)
-      const listing = pendingListStep(turn, query, text, step.step)
-      if (listing) {
-        if (hasQueuedHuman(step.agent)) return output.say('收到新的用户消息，本轮待研判列表查询已停止。')
-        if (listing.text) return output.say(listing.text)
-        if (!output.available(query)) return output.say('当前会话缺少待研判查询工具。')
-        return output.emit(query, listing.args)
-      }
+      const listing = pendingThreatStream(step, turn, text, actualName(THREAT_QUERY), output)
+      if (listing) return listing
       const scope = threatTimeScope(turn.user.data)
       if (scope?.clarification) return output.say(scope.clarification)
       const stream = directThreatStream(forTurn(), next, options)

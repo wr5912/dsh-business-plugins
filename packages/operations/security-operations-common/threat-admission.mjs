@@ -29,13 +29,12 @@ export function decodeThreatOutcome(value) {
     const objects = []
     for (const [token] of value.matchAll(/"(?:[^"\\]|\\.)*"(?:\s*:)?|[{}]/gu)) {
       if (token === '{') objects.push(new Set())
-      else if (token === '}') objects.pop()
-      else if (token.endsWith(':')) {
-        const key = JSON.parse(token.slice(0, -1))
-        const fields = objects.at(-1)
-        if (fields.has(key)) return
-        fields.add(key)
-      }
+      if (token === '}') objects.pop()
+      if (!token.endsWith(':')) continue
+      const key = JSON.parse(token.slice(0, -1))
+      const fields = objects.at(-1)
+      if (fields.has(key)) return
+      fields.add(key)
     }
     return outcome
   } catch { return }
