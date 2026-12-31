@@ -2,8 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { currentTurn, delegationDepth, isRecord, nativeMessageText, userText } from './security-operations-access.mjs'
 import {
-  defaultPendingThreatQuery, isDefiniteThreatOrdinalRequest, pendingThreatQueryArgs, renderPendingThreatCandidates,
-  resolveThreatCandidateSelection,
+  isDefiniteThreatOrdinalRequest, pendingListStep, pendingThreatQueryArgsValid, resolveThreatCandidateSelection, threatTimeScope,
 } from './threat-candidate-selection.mjs'
 import {
   closeThreatBatch, namedThreatDeliveryOrder, threatBatchDelivery, threatDeliveryLedger, threatDeliveryRow, threatDeliveryText,
@@ -149,37 +148,6 @@ function submissionScopeBlock(args, state, turn, { single, batchIds }, batch) {
   if (batchIds && mode === 'full' && decodeThreatOutcome(args?.outcome)?.kind === 'fast') return blockedEvent()
 }
 
-function verifiedActions(actions) {
-  return Array.isArray(actions) && actions.length > 2 && actions.length <= 8 && actions.every(action => isRecord(action)
-    && typeof action.action === 'string' && typeof action.reason === 'string'
-    && typeof action.target_ref === 'string' && /^T\d{3}$/u.test(action.target_ref)
-    && ['P1', 'P2', 'P3'].includes(action.priority))
-}
-
-function normalizeSubmission(exec) {
-  const args = exec.arguments
-  let outcome = args?.outcome
-  if (typeof outcome === 'string') {
-    const decoded = decodeThreatOutcome(outcome)
-    if (isRecord(decoded)) {
-      outcome = decoded
-      exec.arguments = { ...args, outcome }
-    }
-  }
-  if (outcome?.kind !== 'result_v2') return
-  const decision = isRecord(outcome.decision) ? { ...outcome.decision } : outcome.decision
-  outcome = { ...outcome, decision }
-  const { suggestions } = outcome
-  const actions = decision?.actions
-  if (verifiedActions(actions)) decision.actions = actions.toSorted((a, b) => a.priority.localeCompare(b.priority)).slice(0, 2)
-  if (['可疑', '误报'].includes(decision?.verdict)) delete decision.secondary
-  if (Array.isArray(outcome.claims) && isDeepStrictEqual(outcome.claims, decision?.claims)) delete outcome.claims
-  if (isRecord(suggestions) && Object.keys(suggestions).length === 1 && Object.hasOwn(suggestions, 'no_suggestion_reason')) {
-    outcome.suggestions = { ...suggestions, items: [] }
-  }
-  exec.arguments = { ...args, outcome }
-}
-
 function finishBatch(state, batch, keep) {
   if (!batch) return
   if (keep) batch.submitting = false
@@ -215,8 +183,8 @@ function submissionSchemaProblem(reply, exec) {
     return match ? [match[2] ? `${match[1]}/${match[2]}` : match[1]] : []
   })
   const branch = exec.arguments.outcome.kind
-  const relevant = branch === 'result_v2' ? paths.filter(path => /^\/outcome\/(?:decision|suggestions)(?:\/|$)/u.test(path))
-    : branch === 'repair_v2' ? paths.filter(path => /^\/outcome\/(?:failed_run_id|patch)(?:\/|$)/u.test(path)) : []
+  const relevant = branch === 'result_v3' ? paths.filter(path => /^\/outcome\/(?:decision|suggestions)(?:\/|$)/u.test(path))
+    : branch === 'repair_v3' ? paths.filter(path => /^\/outcome\/(?:failed_run_id|patch)(?:\/|$)/u.test(path)) : []
   const fields = [...new Set(relevant.length ? relevant : paths)]
   const detail = fields.length ? `（${fields.join('、')}）` : ''
   return `提交参数校验未通过${detail}，尚未启动提交编排。首次失败时沿用本案取证回执和已有结论，按工具 Schema 纠正一次。再次失败时停止提交并报告当前进度。`
@@ -228,7 +196,6 @@ async function submitThreat(exec, state, turn, scope, canonicalName, next) {
   const batch = state.batch?.run === run ? state.batch : undefined
   const scopeBlock = submissionScopeBlock(exec.arguments, state, turn, scope, batch)
   if (scopeBlock) return scopeBlock
-  normalizeSubmission(exec)
   if (batch?.submitting) return blockedEvent()
   const refusal = threatSubmissionBlock(exec, canonicalName, turn)
   if (batch) {
@@ -248,7 +215,7 @@ async function submitThreat(exec, state, turn, scope, canonicalName, next) {
     return threatBlocked(explanation, THREAT_SUBMIT_INPUT_INVALID)
   }
   if (!result?.status || result.status === 'unknown') return reply
-  finishBatch(state, batch, exec.arguments?.outcome?.kind === 'result_v2' && result.status === 'validation_failed'
+  finishBatch(state, batch, exec.arguments?.outcome?.kind === 'result_v3' && result.status === 'validation_failed'
     && result.prepare_run_id === run && typeof result.repair_field === 'string')
   return reply
 }
@@ -273,7 +240,7 @@ async function executeThreatTurn(exec, next, tool, { stateFor, canonicalName, re
   const missing = () => threatBlocked(tool === THREAT_SUBMIT ? '没有可核对的本轮用户请求，本次未提交研判。'
     : '没有可核对的本轮用户请求，本次未发起研判。')
   const queued = () => threatBlocked('收到新的用户消息，请先处理改参或取消。本次未发起研判。')
-  if (!turn || exec.parent || delegationDepth(agent) !== 0) return missing()
+  if (!turn || exec.parent || delegationDepth(agent) !== 0 || threatTimeScope(turn.user.data)) return missing()
   if (hasQueuedHuman(agent)) return queued()
   const state = stateFor(agent, turn, signal)
   const direct = turn.user.data.source?.kind === 'user'
@@ -302,16 +269,6 @@ function verifiedDelivery(text, readDelivery) {
     const row = threatDeliveryRow(ledger, id, run)
     if (row?.verifiedReport) return threatDeliveryText([row.body])
   }
-}
-
-function pendingThreatList({ step, turn, say, available, emit }, query) {
-  if (hasQueuedHuman(step.agent)) return say('收到新的用户消息，本轮待研判列表查询已停止。')
-  if (step.step !== 1) {
-    return say(renderPendingThreatCandidates(turn, query, step.step)
-      ?? '未取得完整、可核对的待研判查询回执。本轮没有可按序选择的候选，未认领事件。')
-  }
-  if (!available(query)) return say('当前会话缺少待研判查询工具，未列出候选。')
-  return emit(query, pendingThreatQueryArgs)
 }
 
 function batchThreatStream({ turn, state, text, readDelivery, call, say, signal }, next, reviewStep, ordinal) {
@@ -414,6 +371,15 @@ function directThreatStream(flow, next, { canonicalName, readReview, reviewStep 
   }
 }
 
+function pendingThreatStream(step, turn, text, query, output) {
+  const listing = pendingListStep(turn, query, text, step.step)
+  if (!listing) return
+  if (hasQueuedHuman(step.agent)) return output.say('收到新的用户消息，本轮待研判列表查询已停止。')
+  if (listing.text) return output.say(listing.text)
+  if (!output.available(query)) return output.say('当前会话缺少待研判查询工具。')
+  return output.emit(query, listing.args)
+}
+
 function registerThreatStream(ctx, stateFor, options) {
   const { activeSteps, blocksStream, actualName } = options
   ctx.on('llm/stream', (request, next) => {
@@ -432,7 +398,10 @@ function registerThreatStream(ctx, stateFor, options) {
       return { step, turn, state, direct, text, signal: request.signal, readDelivery, ...output, call: output.callFor(state) }
     }
     if (direct && turn.user.data.content?.every(part => part.type === 'text')) {
-      if (defaultPendingThreatQuery(text)) return pendingThreatList({ step, turn, ...output }, actualName(THREAT_QUERY))
+      const listing = pendingThreatStream(step, turn, text, actualName(THREAT_QUERY), output)
+      if (listing) return listing
+      const scope = threatTimeScope(turn.user.data)
+      if (scope?.clarification) return output.say(scope.clarification)
       const stream = directThreatStream(forTurn(), next, options)
       if (stream) return stream
     }
@@ -480,6 +449,9 @@ export function createThreatTurnAdmission(ctx, options) {
         const reply = await next()
         restrictFullReview(ctx, exec, state, reply, actualName, reviewTool)
         return reply
+      }
+      if (tool === THREAT_QUERY && !pendingThreatQueryArgsValid(exec.arguments)) {
+        return threatBlocked('正式待研判队列使用正整数页码、每页 5 条和 previewPriority=false。')
       }
       if (tool !== THREAT_PREPARE && tool !== THREAT_SUBMIT) return next()
       return executeThreatTurn(exec, next, tool, threatToolOptions)

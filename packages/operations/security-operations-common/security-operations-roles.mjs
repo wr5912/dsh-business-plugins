@@ -118,6 +118,7 @@ const baseRoutes = Object.freeze({
   ]),
   threatAnalysis: Object.freeze([
     'mcp__threat-compositions__get_correlate_incident',
+    'mcp__threat-compositions__get_correlate_incident_judge_pending',
     'mcp__threat-compositions__prepare_threat_evidence',
     'mcp__threat-compositions__submit_threat_judgement',
     'mcp__threat-compositions__get_threat_judgement_report',

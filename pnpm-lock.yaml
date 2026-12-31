@@ -15,6 +15,10 @@ importers:
   packages/bundle/release-info: {}
 
   packages/operations/security-operations-common:
+    devDependencies:
+      zod:
+        specifier: 4.6.6
+        version: 4.6.6
     linkDirectory: false
     publishDirectory: dist
 
@@ -209,6 +213,9 @@ packages:
       utf-8-validate:
         optional: true
 
+  zod@4.6.6:
+    resolution: {integrity: sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==}
+
 snapshots:
 
   '@esbuild/aix-ppc64@0.25.12':
@@ -319,3 +326,5 @@ snapshots:
       '@esbuild/win32-x64': 0.25.12
 
   ws@8.22.0: {}
+
+  zod@4.6.6: {}
