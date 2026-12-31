@@ -75,16 +75,16 @@ export async function findAssetTarget(query, read) {
   if (!query || query !== displayText(query)) return { state: 'invalid' }
   const ip = isIP(query)
   if (!ip && /^\d{1,3}(?:\.\d{1,3}){2,}$/u.test(query)) return { state: 'invalid' }
-  const exactPage = await pages(read, { [ip ? 'ip' : 'hostname']: query }, assetIdentity)
+  const needle = ip ? query : query.toLowerCase()
+  const exactPage = await pages(read, { [ip ? 'ip' : 'hostname']: needle }, assetIdentity)
   if (exactPage.state !== 'complete') return exactPage
-  const exact = exactPage.records.filter(asset => (ip ? asset.ip : asset.hostname) === query)
+  const exact = exactPage.records.filter(asset => (ip ? asset.ip : asset.hostname.toLowerCase()) === needle)
   if (exact.length === 1) return { state: 'confirmed', selected: exact[0] }
   if (exact.length > 1 || ip) return candidateResult(exact)
 
   const fuzzyPage = await pages(read, { keyword: query }, assetIdentity)
   if (fuzzyPage.state !== 'complete') return fuzzyPage
-  const needle = query.toLocaleLowerCase()
-  return candidateResult(fuzzyPage.records.filter(asset => asset.hostname.toLocaleLowerCase().includes(needle)))
+  return candidateResult(fuzzyPage.records.filter(asset => asset.hostname.toLowerCase().includes(needle)))
 }
 
 function accessEndpoint(value) {

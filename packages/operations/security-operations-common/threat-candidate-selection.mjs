@@ -4,20 +4,21 @@ import { isDeepStrictEqual } from 'node:util'
 
 const batchLimit = 10
 const incidentId = /^INC-\d{8}-\d{6}$/u
-const queryName = /^mcp__[^\s]+__get_correlate_incident$/u
-const pending = new Set([null, 'NONE', 'PENDING'])
-const heading = /^(?:#{1,6} )?(?:待研判候选（按显示顺序）|\*\*待研判候选（按显示顺序）\*\*)$/u
-const row = /^([1-9]\d*)\. +(?:`(INC-\d{8}-\d{6})`|(INC-\d{8}-\d{6}))(?: +[—–-] +\S.*| *（[^（）]+）)?$/u
+const queryName = /^mcp__[^\s]+__get_correlate_incident_judge_pending$/u
+const heading = '待研判候选（按显示顺序）'
+const displayLimit = 20
+const limitNotice = '一次最多展示 20 条待研判记录，请指定页码或缩小范围。'
 const number = '[0-9零〇一二两三四五六七八九十百千万]+'
 const unit = '(?:条|个|项|件|起)(?:威胁事件|事件)?'
 const referring = '(?:(?:刚才|上面|上述|这批|该批|上一轮|列表中)(?:的)?)*'
 const prefix = new RegExp(`^${referring}前(${number})${unit}$`, 'u')
 const single = new RegExp(`^${referring}第(${number})${unit}$`, 'u')
-const itemList = new RegExp(`^${referring}第(${number})(?:${unit})?$`, 'u')
+const itemList = new RegExp(`^${referring}第?(${number})(?:${unit})?$`, 'u')
 const hasReference = new RegExp(`(?:第|最前|最后|倒数|头|前|后|这|那)${number}(?:${unit}|号|[、,，和与及至到~–-]|[。.!！?？]*$)`, 'u')
 const vagueReference = /(?:第[几多少]|(?:前|后|最前|最后)(?:几|若干|部分|面|边)?|首|这几?|那几?|上述|上面)[条个项件起]|(?:倒数|从后往前)|(?:top|#)\d+|(?:^|研判)[1-9]\d*(?:到|至|和|、|,|~|-)[1-9]\d*/iu
 const requestStart = /^(?:请(?:你|您)?|麻烦(?:你|您)?|帮我|给我|先|分别|依次|按顺序|按显示顺序)*(?:研判(?:一下)?|判一下)/u
-const chineseNumbers = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十']
+const chineseNumbers = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十',
+  '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十']
 
 function ordinal(value) {
   if (value === '两') return 2
@@ -44,7 +45,8 @@ function requestedOrdinals(message) {
   const one = single.exec(target)
   const parts = target.split(/(?:、|和|与|及|跟|,|，)/u)
   const ordinals = one ? [ordinal(one[1])]
-    : parts.length > 1 && parts.length <= batchLimit && parts.map(part => itemList.exec(part))
+    : parts.length > 1 && parts.length <= batchLimit && target.startsWith('第')
+      && new RegExp(`${unit}$`, 'u').test(target) && parts.map(part => itemList.exec(part))
       .map(match => match ? ordinal(match[1]) : -1)
   return ordinals && ordinals.every(value => value > 0 && value <= Number.MAX_SAFE_INTEGER)
     && new Set(ordinals).size === ordinals.length ? ordinals : []
@@ -102,156 +104,199 @@ function isFinalAssistant(event, turn) {
   return true
 }
 
-function displayedIds(text) {
-  // 不把代码围栏、HTML（包括注释）和缩进代码中的字样当作可见正文标题。
-  if (/(?:^ {0,3}(?:`{3,}|~{3,})|<[!?/A-Za-z])/mu.test(text)) return
-  const lines = text.split(/\r?\n/u)
-  const headers = lines.flatMap((line, i) => heading.test(line) ? [i] : [])
-  if (headers.length !== 1) return
-  let i = headers[0] + 1
-  while (i < lines.length && /^[ \t]*$/u.test(lines[i])) i++
-  const first = i
-  const ids = []
-  while (i < lines.length) {
-    const match = row.exec(lines[i])
-    if (!match) break
-    const id = match[2] ?? match[3]
-    if (match[1] !== String(ids.length + 1) || ids.includes(id)
-      || /INC-\d/iu.test(lines[i].slice(lines[i].indexOf(id) + id.length))) return
-    ids.push(id)
-    i++
-  }
-  // 其它编号行、非连续项目或紧邻的非约定行都可能改变移动端渲染或序号指代。
-  if (!ids.length || i < lines.length && !/^[ \t]*$/u.test(lines[i])
-    || lines.some((line, j) => (j < first || j >= i) && /^\s*\d+[.．、)）]/u.test(line))) return
-  return ids
-}
-
-function candidateCall(prior, owner, turn, final, actualQueryName) {
-  const calls = prior.filter(event => event.type === 'tool/call' && queryName.test(event.data?.name ?? ''))
-  if (calls.length !== 1) return
-  const call = calls[0], { name, callId, step, arguments: raw } = call.data
-  if (name !== actualQueryName || call.seq <= owner.seq || call.data.turn !== turn
-    || !validNumber(step) || step >= final.data.step || typeof callId !== 'string' || !callId) return
-  const args = typeof raw === 'string' ? parse(raw) : raw
-  if (!object(args) || Object.hasOwn(args, 'judgeStatus') && !pending.has(args.judgeStatus)) return
-
-  if (!candidateDeclarationMatches(prior, owner, call, args)) return
-  return call
-}
-
-function candidateDeclarationMatches(prior, owner, call, args) {
+function candidateDeclarationMatches(event, call, args) {
   const { name, callId, step, turn } = call.data
-  // 只信原生模型声明、执行记录及回执的配对；回执正文和其它工具名都不能自证来源。
-  const declared = prior.flatMap(event => event.type === 'assistant/message' && Array.isArray(event.data?.message?.content)
-    ? event.data.message.content.filter(block => block?.type === 'tool-call'
-      && (block.id === callId || queryName.test(block.name ?? ''))).map(block => ({ event, block })) : [])
-  if (declared.length !== 1) return
-  const [{ event, block }] = declared
-  if (event.seq <= owner.seq || event.seq >= call.seq || event.data.turn !== turn || event.data.step !== step
-    || !append(event) || event.data.message.role !== 'assistant' || event.data.message.source?.kind !== 'model'
-    || event.data.message.interrupted === true || block.id !== callId || block.name !== name
-    || !isDeepStrictEqual(args, typeof block.arguments === 'string' ? parse(block.arguments) : block.arguments)) return
-  return true
+  const message = event.data?.message
+  const block = message?.content?.[0]
+  return event.type === 'assistant/message' && event.seq < call.seq && event.data.turn === turn
+    && event.data.step === step && append(event) && message.role === 'assistant' && message.source?.kind === 'model'
+    && message.interrupted !== true && message.content.length === 1 && block?.type === 'tool-call'
+    && block.id === callId && block.name === name
+    && isDeepStrictEqual(args, typeof block.arguments === 'string' ? parse(block.arguments) : block.arguments)
 }
 
-function candidateReceipt(prior, turn, call, final) {
+function candidateReceipt(receipt, turn, call) {
   const { callId, step } = call.data
-  const matchingCalls = prior.filter(item => item.type === 'tool/call' && item.data?.callId === callId)
-  if (matchingCalls.length !== 1) return
-  const receipts = prior.filter(item => item.type === 'tool/result' && (item.data?.message?.toolCallId === callId
-    || item.data?.message?.source?.callId === callId
-    || Array.isArray(item.sourceEventSeqs) && item.sourceEventSeqs.includes(call.seq)))
-  if (receipts.length !== 1) return
-  const receipt = receipts[0], message = receipt.data?.message
-  if (receipt.seq <= call.seq || receipt.seq >= final.seq || receipt.data?.turn !== turn || receipt.data.step !== step
+  const message = receipt.data?.message
+  if (receipt.type !== 'tool/result' || receipt.seq <= call.seq || receipt.data?.turn !== turn || receipt.data.step !== step
     || !append(receipt) || !Array.isArray(receipt.sourceEventSeqs)
     || receipt.sourceEventSeqs.length !== 1 || receipt.sourceEventSeqs[0] !== call.seq
     || message?.role !== 'tool' || message.source?.kind !== 'tool' || message.source.callId !== callId
     || message.toolCallId !== callId || message.isError !== false || receipt.data.isError === true || receipt.data.error !== undefined
     || !Array.isArray(message.content) || message.content.length !== 1 || message.content[0]?.type !== 'text'
-    || typeof message.content[0].text !== 'string'
-    || prior.some(item => item.seq > receipt.seq && (item.type === 'tool/call' || item.type === 'tool/result'))) return
+    || typeof message.content[0].text !== 'string') return
   return message.content[0].text
-}
-
-function eligibleResult(text) {
-  // 接受完整的实际分页回执，不从截断 JSON、汇总、兜底字段或任意嵌套形状提取 ID。
-  const value = parse(text)
-  if (value?.code !== 200 || value.truncated === true || value.data?.truncated === true
-    || !Array.isArray(value.data?.rows)) return
-  const rows = new Map(), seen = new Set()
-  for (const item of value.data.rows) {
-    if (!object(item) || typeof item.incidentId !== 'string' || !incidentId.test(item.incidentId)
-      || seen.has(item.incidentId)) return
-    seen.add(item.incidentId)
-    if (Object.hasOwn(item, 'judgeStatus') && pending.has(item.judgeStatus)
-      && (item.judgeLeaseUntil == null || item.judgeLeaseUntil === '')
-      && !item.latestJudgementId && !item.judgeTime && !item.judgeVerdict
-      && !item.judgeSummary && item.judgeBasedEvidenceVersion == null) rows.set(item.incidentId, item)
-  }
-  return { rows, pageCount: value.data.rows.length, total: value.data.total }
 }
 
 // 仅拦截无筛选、无附加动作的明确列表请求；带时间或其他范围条件仍走原查询路线。
 export function defaultPendingThreatQuery(text) {
   const request = text.trim().normalize('NFKC').replace(/\s+/gu, '').replace(/[。.!?]+$/u, '')
-  return /^(?:请|帮我)?(?:(?:查(?:询|一下)?|看(?:看|一下)?|查看|列出|列一下)(?:当前)?待研判(?:的)?(?:威胁)?(?:事件|候选)(?:列表)?|(?:当前)?(?:待研判(?:的)?(?:威胁)?(?:事件|候选)有哪些|有哪些(?:需要|待)研判(?:的)?(?:威胁)?事件))$/u.test(request)
+  return /^(?:请|帮我)?(?:(?:查(?:询|一下)?|看(?:看|一下)?|查看|列出|列一下|展示|显示)?(?:当前)?(?:正式)?待研判(?:的)?(?:威胁)?(?:事件|候选|队列)(?:列表|有哪些)?|(?:当前)?有哪些(?:需要|待)研判(?:的)?(?:威胁)?事件)$/u.test(request)
 }
 
-export const pendingThreatQueryArgs = Object.freeze({ judgeStatus: 'NONE', pageNum: 1, pageSize: 10 })
+export const pendingThreatQueryArgs = Object.freeze({ pageNum: 1, pageSize: 5, previewPriority: false })
+const { pageSize } = pendingThreatQueryArgs
+const noListing = '未取得完整、可核对的待研判队列回执，本轮没有可按序选择的候选。'
+
+function queueRange(text) {
+  if (defaultPendingThreatQuery(text)) return { start: 1, count: pageSize, explicit: true }
+  const input = text.normalize('NFKC').replace(/\s+/gu, '').replace(/[。.!?]+$/u, '')
+    .replace(/^(?:请|麻烦)?(?:给我|帮我)?(?:暂时|先)?(?:展示|显示|查看|看看|列出|查询|查一下|看一下|看)?/u, '')
+  const range = /(?:前([1-9]\d*|[一二两三四五六七八九十]|十[一二三四五六七八九]|二十)条|第([1-9]\d*|[一二两三四五六七八九十])页|下一页)/u.exec(input)
+  if (!range) return
+  const subject = input.replace(range[0], '').replace(/^[,，的]|[,，的]$/gu, '')
+  if (subject && !defaultPendingThreatQuery(subject)) return
+  const start = range[1] ? 1 : range[2] ? ordinal(range[2]) : undefined
+  return { start, count: range[1] ? ordinal(range[1]) : pageSize, explicit: Boolean(subject) }
+}
+
+function queuePage(text, pageNum) {
+  const value = parse(text)
+  const data = value?.data
+  const { total, rows } = data ?? {}
+  if (value?.code !== 200 || value.ok === false || value.success === false || value.error
+    || value.truncated || data?.truncated || data?.previewPriority === true
+    || data?.pageNum !== pageNum || data.pageSize !== pageSize || !Number.isSafeInteger(total) || total < 0
+    || !Array.isArray(rows) || rows.length !== Math.max(0, Math.min(pageSize, total - (pageNum - 1) * pageSize))
+    || rows.some(row => !object(row) || typeof row.incidentId !== 'string' || !incidentId.test(row.incidentId) || row.truncated
+      || row.queueMode !== 'ENFORCE' || row.queueState !== 'ELIGIBLE' || row.previewPriority === true)) return
+  return { total, rows }
+}
+
+function queuePages(prior, owner, turn, name, start, final) {
+  const events = prior.filter(event => event.seq !== final.seq
+    && ['assistant/message', 'tool/call', 'tool/result'].includes(event.type))
+  const count = final.data.step - 1
+  if (!queryName.test(name ?? '') || !Number.isInteger(count) || count < 0 || count > displayLimit / pageSize
+    || events.length !== 3 * count || events.some(event => event.seq <= owner.seq || event.seq >= final.seq)) return
+  const rows = [], ids = new Set(), calls = new Set()
+  let total
+  for (let i = 0; i < count; i++) {
+    const [declaration, call, receipt] = events.slice(3 * i, 3 * i + 3)
+    const args = call.data?.arguments
+    const parsed = typeof args === 'string' ? parse(args) : args
+    const pageNum = start + i
+    if (call.type !== 'tool/call' || call.data?.step !== i + 1
+      || call.data.turn !== turn || call.data.name !== name || typeof call.data.callId !== 'string'
+      || !call.data.callId || calls.has(call.data.callId)
+      || !isDeepStrictEqual(parsed, { ...pendingThreatQueryArgs, pageNum })
+      || !candidateDeclarationMatches(declaration, call, parsed)) return
+    const page = queuePage(candidateReceipt(receipt, turn, call), pageNum)
+    if (!page || i && (!page.rows.length || total !== page.total)) return
+    calls.add(call.data.callId)
+    total = page.total
+    for (const row of page.rows) {
+      if (ids.has(row.incidentId)) return
+      ids.add(row.incidentId)
+      rows.push(row)
+    }
+  }
+  return { total, rows, count }
+}
+
+function renderQueue({ count, total, rows }, start, limit) {
+  const shown = rows.slice(0, limit)
+  const pageLabel = count === 1 ? `第 ${start} 页` : `第 ${start} 至 ${start + count - 1} 页`
+  const summary = `正式待研判队列共 ${total} 条，${pageLabel}，每页 ${pageSize} 条，本次展示 ${shown.length} 条。\n\n`
+  if (!shown.length) return summary + '本页没有可按序选择的待研判候选。'
+  const cell = value => typeof value === 'string' && /^[\p{L}\p{N}_ .:+()-]{1,64}$/u.test(value) ? value : '—'
+  const entries = shown.map((item, i) => {
+    const status = cell(item.judgeStatus) + (item.queueReason === 'LEASE_RECOVERY' ? '（租约恢复）' : '')
+    return `| ${i + 1} | ${item.incidentId} | ${status} | ${cell(item.incidentType)} | ${cell(item.severity ?? item.riskLevel)} | ${cell(item.createdTime)} |`
+  })
+  return summary + [heading, '', '| 序号 | 事件 ID | 研判状态 | 事件类型 | 严重级别 | 创建时间 |',
+    '|---:|---|---|---|---|---|', ...entries].join('\n')
+}
+
+function queueListing({ prior, owner, turn }, name) {
+  const final = prior.findLast(event => event.type === 'assistant/message')
+  const range = queueRange(textOf(owner.data))
+  const first = prior.find(event => event.type === 'tool/call')
+  const raw = first?.data?.arguments
+  const start = (typeof raw === 'string' ? parse(raw) : raw)?.pageNum
+  if (!range || range.count > displayLimit || !validNumber(start) || range.start && range.start !== start
+    || !final || !isFinalAssistant(final, turn)) return
+  const pages = queuePages(prior, owner, turn, name, start, final)
+  if (!pages || !pages.count || pages.count !== Math.max(1,
+    Math.ceil(Math.min(range.count, pages.total - (start - 1) * pageSize) / pageSize))
+    || textOf(final.data.message) !== renderQueue(pages, start, range.count)) return
+  return { ids: pages.rows.slice(0, range.count).map(item => item.incidentId), end: start + pages.count - 1 }
+}
+
+function earlierTurn(turn, owner) {
+  const events = turn.events.filter(event => event.seq <= owner.seq)
+  return previousUserTurn({ events, boundary: events.findLast(turnEdge), user: owner })
+}
+
+function previousQueuePage(turn, name) {
+  const previous = previousUserTurn(turn)
+  if (!previous) return
+  const listed = queueListing(previous, name)
+  if (listed) return listed.end
+  const range = queueRange(textOf(previous.owner.data))
+  const final = previous.prior.findLast(event => event.type === 'assistant/message')
+  if (!(range?.count > displayLimit) || !toolFreeAnswer(previous, final, limitNotice)) return
+  if (range.explicit) return 1
+  const earlier = earlierTurn(turn, previous.owner)
+  return earlier && queueListing(earlier, name)?.end
+}
+
+function toolFreeAnswer(previous, final, text) {
+  return final && isFinalAssistant(final, previous.turn) && textOf(final.data.message) === text
+    && !previous.prior.some(event => event.type === 'tool/call' || event.type === 'tool/result')
+}
+
+export function pendingListStep(turn, name, text, step) {
+  const range = queueRange(text)
+  if (!range) return
+  const previous = range.explicit && range.start ? undefined : previousQueuePage(turn, name)
+  if (!range.explicit && !previous || !range.start && !previous) return
+  const start = range.start ?? previous + 1
+  if (range.count > displayLimit || start > 2147483647) return { text: limitNotice }
+  const prior = turn.events.filter(event => event.seq > turn.boundary.seq)
+  const pages = prior.filter(request).length === 1
+    && queuePages(prior, turn.user, turn.boundary.data.turn, name, start, { seq: Infinity, data: { step } })
+  if (!pages) return { text: noListing }
+  if (step === 1 || pages.rows.length < range.count && (start + pages.count - 1) * pageSize < pages.total) {
+    return { args: { ...pendingThreatQueryArgs, pageNum: start + pages.count } }
+  }
+  return { text: renderQueue(pages, start, range.count) }
+}
+
+export function pendingThreatQueryArgsValid(args) {
+  return validNumber(args?.pageNum) && args.pageNum <= 2147483647
+    && isDeepStrictEqual(args, { ...pendingThreatQueryArgs, pageNum: args.pageNum })
+}
+
+const ambiguousDays = new RegExp(`^前(${number})(?:天|日)[。.!?？]*$`, 'u')
+const datedScope = new RegExp(`^(?:(?:最近|过去|近|前|过去的|最近的)?${number}(?:天|日|小时|周|个月)|今天|昨天|前天|本周|上周|本月|上月|[0-9]{4}[-年])`, 'u')
+
+export function threatTimeScope(message) {
+  const text = textOf(message).normalize('NFKC').replace(/\s+/gu, '')
+  const directive = requestStart.exec(text)
+  const target = directive && text.slice(directive[0].length)
+  if (!target || !datedScope.test(target)) return
+  const days = ambiguousDays.exec(target)?.[1]
+  return { clarification: days && `您是要研判刚才列表中的前${days}条，还是按前${days}天的时间范围查询事件？请回复「研判前${days}条」或说明具体时间范围。` }
+}
 
 export function isDefiniteThreatOrdinalRequest(message) {
   return Boolean(requestedOrdinals(message)?.length)
 }
 
-// 从同一个已配对回执生成最终可见序号；不从工具文本或历史列表补造候选。
-export function renderPendingThreatCandidates({ events, boundary, user }, actualQueryName, step) {
-  const prior = events.filter(event => event.seq > boundary.seq)
-  if (prior.filter(request).length !== 1) return
-  const turn = boundary.data.turn, final = { seq: Infinity, data: { step } }
-  const call = candidateCall(prior, user, turn, final, actualQueryName)
-  if (!call || !isDeepStrictEqual(parse(call.data.arguments), pendingThreatQueryArgs)
-    && !isDeepStrictEqual(call.data.arguments, pendingThreatQueryArgs)) return
-  const payload = candidateReceipt(prior, turn, call, final)
-  const result = payload && eligibleResult(payload)
-  if (!result) return
-  const { rows, pageCount, total } = result
-  const { pageSize } = pendingThreatQueryArgs
-  if (pageCount > pageSize || !Number.isSafeInteger(total) || total < pageCount || pageCount !== Math.min(total, pageSize)) return
-  const criteria = `查询条件：未研判，第 1 页，每页 ${pageSize} 条，未指定时间范围；按查询回执顺序展示。`
-  if (!rows.size) return `${criteria}\n\n查询总量 ${total} 条，本页没有可按序选择的待研判候选。`
-  const shown = [...rows.values()].map(({ incidentId: id, createdTime }, index) => {
-    const time = typeof createdTime === 'string' && /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?$/u.test(createdTime)
-      ? ` — ${createdTime.slice(0, 19).replace('T', ' ')}` : ''
-    return `${index + 1}. ${id}${time}`
-  })
-  const counts = `本页展示 ${shown.length} 条可选候选。${Number.isSafeInteger(total) && total >= rows.size ? `查询总量 ${total} 条。` : ''}`
-  return `${criteria}\n${counts}\n\n待研判候选（按显示顺序）\n\n${shown.join('\n')}`
-}
-
-function eligibleIds({ prior, owner, turn }, actualQueryName) {
-  const final = prior.findLast(event => event.type === 'assistant/message')
-  if (!final || final.seq <= owner.seq || !isFinalAssistant(final, turn)) return
-  const call = candidateCall(prior, owner, turn, final, actualQueryName)
-  const text = call && candidateReceipt(prior, turn, call, final)
-  const result = text && eligibleResult(text)
-  if (!result) return
-  const shown = displayedIds(textOf(final.data.message))
-  if (shown?.every(id => result.rows.has(id))) return shown
-}
-
-/**
- * @param {{events: Array, boundary: object, user: object}} turn 当前原生会话快照及边界、人工请求
- * @param {string | undefined} actualQueryName 调用方从受信目录解析的当前 threat-compositions 实际注册名
- * @returns {{ids: string[]} | undefined} 非序号请求为 undefined；序号不唯一或证据不足为 {ids: []}
- */
 export function resolveThreatCandidateSelection(turn, actualQueryName) {
   if (turn?.user?.type !== 'user/message' || source(turn.user) !== 'user') return
   const ordinals = requestedOrdinals(turn.user.data)
   if (!ordinals) return
-  const prior = typeof actualQueryName === 'string' && queryName.test(actualQueryName) && ordinals.length
-    && previousUserTurn(turn)
-  const shown = prior && eligibleIds(prior, actualQueryName)
+  const previous = ordinals.length && previousUserTurn(turn)
+  let shown = previous && queueListing(previous, actualQueryName)?.ids
+  if (previous && !shown) {
+    const question = threatTimeScope(previous.owner.data)?.clarification
+    const final = previous.prior.findLast(event => event.type === 'assistant/message')
+    if (question && toolFreeAnswer(previous, final, question)) {
+      const earlier = earlierTurn(turn, previous.owner)
+      shown = earlier && queueListing(earlier, actualQueryName)?.ids
+    }
+  }
   return { ids: shown && ordinals.every(n => n <= shown.length) ? ordinals.map(n => shown[n - 1]) : [] }
 }

@@ -1,7 +1,7 @@
 /** 最终回复只交付当前人工/定时请求中可配对的原提交结果，不派发工具。 */
 export const threatDeliveryHeading = '本次威胁研判'
 export const originalThreatReport = '原件已核验，见下方下载地址和按钮'
-export const threatDeliveryFields = Object.freeze(['事件 ID', '研判结论', '推理摘要', '结论置信度', '其他攻击发现', '报告下载地址'])
+export const threatDeliveryFields = Object.freeze(['事件 ID', '研判结论', '推理摘要', '结论置信度', '攻击与异常行为发现', '报告下载地址'])
 export const threatVerdicts = Object.freeze(['真实告警', '误报', '可疑', '疑似', '不确定', '证据不足'])
 const formalVerdict = new RegExp(`^(?:${threatVerdicts.join('|')})(?:（名单快判）)?(?:；研判结果回写：[^\\n]+)?$`, 'u')
 const incidentPattern = /^INC-\d{8}-\d{6}$/u

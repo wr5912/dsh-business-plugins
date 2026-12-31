@@ -295,12 +295,16 @@ function summaryDetails(summary, includeFindingDescription) {
   if (!summary) return ['未提供', '未提供']
   if (summary.is_fast) return ['不适用', '未评估']
   const score = summary.confidence_score
-  const finding = summary.secondary_findings
   const confidence = Number.isFinite(score) && score >= 0 && score <= 1 ? String(score) : '未提供'
-  if (finding === null) return [confidence, '无']
-  const detail = [finding?.type, includeFindingDescription && finding?.description]
-    .filter(value => typeof value === 'string').join('：')
-  return [confidence, compactText(detail, 160) || '未提供']
+  const { findings } = summary
+  if (!Array.isArray(findings) || findings.length > 8) return [confidence, '详见原报告']
+  if (!findings.length) return [confidence, '无']
+  if (findings.some(row => !['已确认攻击', '可疑异常'].includes(row?.nature)
+    || !compactText(row.type, 30) || !compactText(row.description, 800))) return [confidence, '详见原报告']
+  return [confidence, findings.map(row => {
+    const label = `${row.nature} · ${compactText(row.type, 30)}`
+    return includeFindingDescription ? `${label}：${compactText(row.description, 800)}` : label
+  }).join('；')]
 }
 
 function pageSummary(row, report, includeFindingDescription) {
